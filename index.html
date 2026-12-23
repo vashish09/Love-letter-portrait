@@ -3,17 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
 <title>Love Letter Portrait Studio ❤️</title>
-
 <meta name="description" content="Turn your favourite photograph into a beautiful multilingual love letter portrait.">
 
 <style>
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
+:root { color-scheme: dark; }
+* { margin: 0; padding: 0; box-sizing: border-box; }
 
 body {
     background: #08060b;
@@ -89,10 +84,11 @@ button:hover, .upload:hover {
 canvas {
     display: none;
     max-width: 100%;
-    max-height: 75vh;
+    max-height: 76vh;
     height: auto;
     object-fit: contain;
     cursor: crosshair;
+    touch-action: pan-y;
 }
 
 .welcome {
@@ -128,15 +124,28 @@ canvas {
     margin: 22px 0;
     color: #c9aebc;
     font-size: 13px;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 18px;
 }
 
 .settings label {
-    margin: 0 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
 }
 
 .settings input {
     accent-color: #e879a5;
     vertical-align: middle;
+}
+
+.hint {
+    color: #806b77;
+    text-align: center;
+    font-size: 12px;
+    margin-top: -8px;
 }
 
 footer {
@@ -151,13 +160,9 @@ footer span {
 }
 
 @media(max-width:600px) {
-    header {
-        padding-top: 22px;
-    }
+    header { padding-top: 22px; }
 
-    .toolbar {
-        gap: 8px;
-    }
+    .toolbar { gap: 8px; }
 
     button, .upload {
         padding: 10px 14px;
@@ -169,9 +174,9 @@ footer span {
         padding: 5px;
     }
 
-    canvas {
-        max-height: 65vh;
-    }
+    canvas { max-height: 68vh; }
+
+    .welcome { padding: 55px 12px; }
 }
 </style>
 </head>
@@ -180,57 +185,64 @@ footer span {
 
 <header>
     <h1>Love Letter Portrait ❤️</h1>
-    <p>A thousand words. Twelve languages. One beautiful feeling.</p>
+    <p>A thousand words. Eighteen languages. One beautiful feeling.</p>
 </header>
 
 <main class="container">
 
-<div class="toolbar">
+    <div class="toolbar">
 
-    <label class="upload">
-        📷 Choose Your Photo
-        <input type="file" id="photo" accept="image/*">
-    </label>
+        <label class="upload">
+            📷 Choose Your Photo
+            <input type="file" id="photo" accept="image/*">
+        </label>
 
-    <button id="save">💾 Save Portrait</button>
+        <button id="save">💾 Save Portrait</button>
 
-    <button id="reset">↻ Change Photo</button>
-
-</div>
-
-<div id="canvasBox">
-
-    <div class="welcome" id="welcome">
-
-        <div class="heart">❤️</div>
-
-        <h2>Your story, written in love.</h2>
-
-        <p>
-            Choose your favourite photograph.<br>
-            Watch it transform into a portrait<br>
-            made entirely of the words "I Love You".
-        </p>
+        <button id="reset">↻ Change Photo</button>
 
     </div>
 
-    <canvas id="portrait"></canvas>
+    <div id="canvasBox">
 
-</div>
+        <div class="welcome" id="welcome">
 
-<div class="settings">
+            <div class="heart">❤️</div>
 
-    <label>
-        Detail:
-        <input type="range" id="detail" min="5" max="13" value="8">
-    </label>
+            <h2>Your story, written in love.</h2>
 
-    <label>
-        Colour reveal:
-        <input type="range" id="reveal" min="30" max="150" value="75">
-    </label>
+            <p>
+                Choose your favourite photograph.<br>
+                Watch it transform into a portrait<br>
+                made entirely of the words "I Love You".
+            </p>
 
-</div>
+        </div>
+
+        <canvas id="portrait"></canvas>
+
+    </div>
+
+    <div class="settings">
+
+        <label>
+            Text size:
+            <input type="range" id="detail" min="7" max="19" value="11">
+            <span id="detailValue">11</span>
+        </label>
+
+        <label>
+            Colour reveal:
+            <input type="range" id="reveal" min="35" max="180" value="90">
+            <span id="revealValue">90</span>
+        </label>
+
+    </div>
+
+    <p class="hint">
+        Move your pointer over the portrait, or touch and drag on a phone,
+        to reveal the original colours.
+    </p>
 
 </main>
 
@@ -242,7 +254,7 @@ footer span {
 
 const WORDS = [
     "I Love You",
-    "मैं तुमसे प्यार करती हूँ",
+    "मैं तुमसे प्यार करता हूँ",
     "আমি তোমাকে ভালোবাসি",
     "Je t'aime",
     "Te amo",
@@ -262,52 +274,111 @@ const WORDS = [
 ];
 
 const canvas = document.getElementById("portrait");
-const ctx = canvas.getContext("2d");
+const ctx = canvas.getContext("2d", { alpha: false });
 
 const photoInput = document.getElementById("photo");
 const welcome = document.getElementById("welcome");
 
-let words = [];
-let imageData = null;
-let loaded = false;
+const detailInput = document.getElementById("detail");
+const revealInput = document.getElementById("reveal");
 
-let mouse = {
-    x: -1000,
-    y: -1000
+let words = [];
+let loaded = false;
+let originalImage = null;
+let animationId = 0;
+
+let fontSize = Number(detailInput.value);
+let hoverRadius = Number(revealInput.value);
+
+let pointer = {
+    x: -10000,
+    y: -10000
 };
 
-let fontSize = 8;
-let hoverRadius = 75;
-
-let animationId = null;
-
 const sourceCanvas = document.createElement("canvas");
+
 const sourceCtx = sourceCanvas.getContext("2d", {
     willReadFrequently: true
 });
 
-function generatePortrait(img) {
+let sourcePixels = null;
+
+function clamp(value, min, max) {
+    return Math.max(min, Math.min(max, value));
+}
+
+
+// Sample nearby pixels to reduce noisy brightness readings.
+
+function sampleTone(x, y, width, height) {
+
+    const radius = 2;
+
+    let total = 0;
+    let count = 0;
+
+    let red = 0;
+    let green = 0;
+    let blue = 0;
+
+    for (let oy = -radius; oy <= radius; oy += 2) {
+
+        for (let ox = -radius; ox <= radius; ox += 2) {
+
+            const sx = clamp(Math.round(x + ox), 0, width - 1);
+            const sy = clamp(Math.round(y + oy), 0, height - 1);
+
+            const i = (sy * width + sx) * 4;
+
+            const r = sourcePixels[i];
+            const g = sourcePixels[i + 1];
+            const b = sourcePixels[i + 2];
+
+            red += r;
+            green += g;
+            blue += b;
+
+            total += 0.2126 * r + 0.7152 * g + 0.0722 * b;
+
+            count++;
+        }
+    }
+
+    return {
+        luminance: total / count / 255,
+        r: red / count,
+        g: green / count,
+        b: blue / count
+    };
+}
+
+
+// Generate the text mosaic portrait.
+
+function generatePortrait() {
+
+    if (!originalImage) return;
 
     cancelAnimationFrame(animationId);
 
     const maxWidth = Math.min(
-        1050,
-        window.innerWidth - 40
+        1100,
+        Math.max(320, window.innerWidth - 40)
     );
 
     const maxHeight = Math.min(
-        850,
-        window.innerHeight * 0.72
+        1000,
+        window.innerHeight * 0.76
     );
 
     const scale = Math.min(
-        maxWidth / img.width,
-        maxHeight / img.height,
+        maxWidth / originalImage.width,
+        maxHeight / originalImage.height,
         1
     );
 
-    const W = Math.max(1, Math.round(img.width * scale));
-    const H = Math.max(1, Math.round(img.height * scale));
+    const W = Math.max(1, Math.round(originalImage.width * scale));
+    const H = Math.max(1, Math.round(originalImage.height * scale));
 
     canvas.width = W;
     canvas.height = H;
@@ -315,30 +386,28 @@ function generatePortrait(img) {
     sourceCanvas.width = W;
     sourceCanvas.height = H;
 
-    sourceCtx.drawImage(img, 0, 0, W, H);
+    sourceCtx.clearRect(0, 0, W, H);
 
-    imageData = sourceCtx.getImageData(
+    sourceCtx.drawImage(originalImage, 0, 0, W, H);
+
+    sourcePixels = sourceCtx.getImageData(
         0, 0, W, H
     ).data;
 
-    fontSize = Number(
-        document.getElementById("detail").value
-    );
-
-    hoverRadius = Number(
-        document.getElementById("reveal").value
-    );
+    fontSize = Number(detailInput.value);
+    hoverRadius = Number(revealInput.value);
 
     ctx.textBaseline = "middle";
-    ctx.font = `600 ${fontSize}px Georgia`;
+
+    ctx.font = `600 ${fontSize}px Georgia, "Noto Sans", serif`;
+
+    const lineHeight = fontSize + Math.max(1, fontSize * 0.30);
 
     words = [];
 
-    const lineHeight = fontSize + 3;
-
     for (let y = lineHeight / 2; y < H; y += lineHeight) {
 
-        let x = -Math.random() * 40;
+        let x = -Math.random() * fontSize * 4;
 
         while (x < W) {
 
@@ -346,44 +415,62 @@ function generatePortrait(img) {
                 Math.floor(Math.random() * WORDS.length)
             ];
 
-            const width = ctx.measureText(text).width;
-
-            const cx = Math.max(
-                0,
-                Math.min(W - 1, Math.round(x + width / 2))
+            const width = Math.max(
+                ctx.measureText(text).width,
+                fontSize * 2
             );
 
-            const cy = Math.max(
-                0,
-                Math.min(H - 1, Math.round(y))
+            const sample = sampleTone(
+                x + width / 2,
+                y,
+                W,
+                H
             );
 
-            const index = (cy * W + cx) * 4;
+            const raw = sample.luminance;
 
-            const r = imageData[index];
-            const g = imageData[index + 1];
-            const b = imageData[index + 2];
+            // Improved contrast and brightness.
 
-            const brightness =
-                (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+            let tone = clamp(
+                (raw - 0.08) / 0.82,
+                0,
+                1
+            );
+
+            tone = Math.pow(tone, 0.72);
+
+            tone = clamp(
+                (tone - 0.5) * 1.42 + 0.5,
+                0.06,
+                1
+            );
+
+            const grey = 24 + tone * 226;
 
             words.push({
+
                 text,
                 x,
                 y,
                 width,
-                r,
-                g,
-                b,
-                brightness,
-                seed: Math.random() * 10
+
+                r: sample.r,
+                g: sample.g,
+                b: sample.b,
+
+                grey,
+
+                seed: Math.random() * Math.PI * 2
+
             });
 
-            x += width + 3;
+            x += width + Math.max(1, fontSize * 0.16);
+
         }
     }
 
     welcome.style.display = "none";
+
     canvas.style.display = "block";
 
     loaded = true;
@@ -391,45 +478,54 @@ function generatePortrait(img) {
     draw();
 }
 
+
+// Draw the portrait and colour reveal effect.
+
 function draw(time = 0) {
 
     if (!loaded) return;
 
     ctx.fillStyle = "#08060b";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    ctx.font = `600 ${fontSize}px Georgia`;
+    ctx.fillRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+    ctx.font = `600 ${fontSize}px Georgia, "Noto Sans", serif`;
 
     for (const word of words) {
 
-        const dx = word.x + word.width / 2 - mouse.x;
-        const dy = word.y - mouse.y;
+        const dx = word.x + word.width / 2 - pointer.x;
+        const dy = word.y - pointer.y;
 
-        const distance = Math.sqrt(dx * dx + dy * dy);
+        const distance = Math.hypot(dx, dy);
 
         const near = Math.exp(
             -(distance * distance) /
             (hoverRadius * hoverRadius)
         );
 
-        const grey = Math.round(
-            255 * Math.pow(word.brightness, 1.25)
-        );
+        const base = word.grey;
+
+        const revealMix = near * 0.92;
 
         const r = Math.round(
-            grey + (word.r - grey) * near
+            base + (word.r - base) * revealMix
         );
 
         const g = Math.round(
-            grey + (word.g - grey) * near
+            base + (word.g - base) * revealMix
         );
 
         const b = Math.round(
-            grey + (word.b - grey) * near
+            base + (word.b - base) * revealMix
         );
 
-        const lift = near * 5 *
-            Math.sin(time / 400 + word.seed);
+        const lift = near * 1.5 *
+            Math.sin(time / 500 + word.seed);
 
         ctx.fillStyle = `rgb(${r},${g},${b})`;
 
@@ -438,24 +534,33 @@ function draw(time = 0) {
             word.x,
             word.y - lift
         );
+
     }
 
     animationId = requestAnimationFrame(draw);
 }
 
-photoInput.addEventListener("change", function(e) {
 
-    const file = e.target.files[0];
+// Upload photograph.
+
+photoInput.addEventListener("change", (event) => {
+
+    const file = event.target.files &&
+        event.target.files[0];
 
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
+
         alert("Please select a valid image.");
+
         return;
     }
 
     if (file.size > 20 * 1024 * 1024) {
+
         alert("Please choose an image smaller than 20 MB.");
+
         return;
     }
 
@@ -463,14 +568,16 @@ photoInput.addEventListener("change", function(e) {
 
     const img = new Image();
 
-    img.onload = function() {
+    img.onload = () => {
 
-        generatePortrait(img);
+        originalImage = img;
+
+        generatePortrait();
 
         URL.revokeObjectURL(url);
     };
 
-    img.onerror = function() {
+    img.onerror = () => {
 
         URL.revokeObjectURL(url);
 
@@ -481,14 +588,17 @@ photoInput.addEventListener("change", function(e) {
 
 });
 
-function updatePointer(e) {
+
+// Mouse and touch movement.
+
+function updatePointer(event) {
 
     const rect = canvas.getBoundingClientRect();
 
-    mouse.x = (e.clientX - rect.left) *
+    pointer.x = (event.clientX - rect.left) *
         (canvas.width / rect.width);
 
-    mouse.y = (e.clientY - rect.top) *
+    pointer.y = (event.clientY - rect.top) *
         (canvas.height / rect.height);
 }
 
@@ -496,61 +606,86 @@ canvas.addEventListener("pointermove", updatePointer);
 
 canvas.addEventListener("pointerleave", () => {
 
-    mouse.x = -1000;
-    mouse.y = -1000;
+    pointer.x = -10000;
+    pointer.y = -10000;
 
 });
 
-document.getElementById("detail").addEventListener(
-    "change",
-    () => {
-        if (loaded) {
-            const img = new Image();
-            img.src = sourceCanvas.toDataURL();
-            img.onload = () => generatePortrait(img);
-        }
-    }
-);
+canvas.addEventListener("pointerdown", updatePointer);
 
-document.getElementById("reveal").addEventListener(
-    "input",
-    (e) => {
-        hoverRadius = Number(e.target.value);
-    }
-);
 
-document.getElementById("reset").onclick = function() {
+// Text size control.
+
+detailInput.addEventListener("input", () => {
+
+    document.getElementById("detailValue").textContent =
+        detailInput.value;
+
+});
+
+detailInput.addEventListener("change", generatePortrait);
+
+
+// Colour reveal control.
+
+revealInput.addEventListener("input", () => {
+
+    hoverRadius = Number(revealInput.value);
+
+    document.getElementById("revealValue").textContent =
+        revealInput.value;
+
+});
+
+
+// Change photo / reset.
+
+document.getElementById("reset").addEventListener("click", () => {
 
     cancelAnimationFrame(animationId);
 
     loaded = false;
+
+    originalImage = null;
+
     words = [];
 
+    sourcePixels = null;
+
     canvas.style.display = "none";
+
     welcome.style.display = "block";
 
     photoInput.value = "";
 
-    mouse.x = -1000;
-    mouse.y = -1000;
-};
+    pointer = {
+        x: -10000,
+        y: -10000
+    };
 
-document.getElementById("save").onclick = function() {
+});
+
+
+// Save portrait.
+
+document.getElementById("save").addEventListener("click", () => {
 
     if (!loaded) {
+
         alert("Please choose a photo first.");
+
         return;
     }
 
-    const a = document.createElement("a");
+    const link = document.createElement("a");
 
-    a.download = "love-letter-portrait.png";
+    link.download = "love-letter-portrait.png";
 
-    a.href = canvas.toDataURL("image/png");
+    link.href = canvas.toDataURL("image/png");
 
-    a.click();
+    link.click();
 
-};
+});
 
 </script>
 
