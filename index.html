@@ -1,88 +1,558 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Love letter portrait · @arpita_techai</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Love Letter Portrait Studio ❤️</title>
+
+<meta name="description" content="Turn your favourite photograph into a beautiful multilingual love letter portrait.">
+
 <style>
-  html, body { margin: 0; height: 100%; background: #050307; color: #f6e6ee; font-family: system-ui, sans-serif; }
-  #stage { display: block; margin: 0 auto; cursor: crosshair; }
-  #ui { position: fixed; left: 12px; top: 12px; display: flex; gap: 8px; align-items: center; z-index: 2; }
-  button, label.btn { background: #24121d; color: #ffd6ea; border: 1px solid #6b3657; border-radius: 8px; padding: 7px 12px; font-size: 13px; cursor: pointer; }
-  #hint { position: fixed; left: 0; right: 0; top: 45%; text-align: center; opacity: .7; pointer-events: none; }
-  #credit { position: fixed; right: 12px; bottom: 10px; font-size: 12px; opacity: .55; }
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: #08060b;
+    color: #fff0f5;
+    font-family: system-ui, sans-serif;
+    min-height: 100vh;
+}
+
+header {
+    text-align: center;
+    padding: 30px 15px 20px;
+}
+
+header h1 {
+    font-family: Georgia, serif;
+    font-size: clamp(26px, 5vw, 42px);
+    color: #ffb6ce;
+    letter-spacing: 1px;
+}
+
+header p {
+    color: #bda6b1;
+    margin-top: 10px;
+    font-size: 14px;
+}
+
+.container {
+    max-width: 1150px;
+    margin: auto;
+    padding: 15px;
+}
+
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+button, .upload {
+    background: #281321;
+    color: #ffd8e7;
+    border: 1px solid #74405a;
+    border-radius: 30px;
+    padding: 12px 20px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: .2s;
+}
+
+button:hover, .upload:hover {
+    background: #6c2948;
+    transform: translateY(-2px);
+}
+
+.upload input {
+    display: none;
+}
+
+#canvasBox {
+    min-height: 350px;
+    background: radial-gradient(circle, #21111c, #08060b);
+    border: 1px solid #39202e;
+    border-radius: 18px;
+    padding: 15px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+}
+
+canvas {
+    display: none;
+    max-width: 100%;
+    max-height: 75vh;
+    height: auto;
+    object-fit: contain;
+    cursor: crosshair;
+}
+
+.welcome {
+    text-align: center;
+    padding: 70px 15px;
+}
+
+.heart {
+    font-size: 65px;
+    margin-bottom: 20px;
+    animation: heartbeat 1.5s infinite;
+}
+
+@keyframes heartbeat {
+    50% { transform: scale(1.13); }
+}
+
+.welcome h2 {
+    font-family: Georgia, serif;
+    color: #ffc0d5;
+    font-size: 26px;
+    margin-bottom: 12px;
+}
+
+.welcome p {
+    color: #bda6b1;
+    line-height: 1.7;
+    font-size: 14px;
+}
+
+.settings {
+    text-align: center;
+    margin: 22px 0;
+    color: #c9aebc;
+    font-size: 13px;
+}
+
+.settings label {
+    margin: 0 10px;
+}
+
+.settings input {
+    accent-color: #e879a5;
+    vertical-align: middle;
+}
+
+footer {
+    text-align: center;
+    padding: 25px 10px;
+    color: #806b77;
+    font-size: 12px;
+}
+
+footer span {
+    color: #ed8eaf;
+}
+
+@media(max-width:600px) {
+    header {
+        padding-top: 22px;
+    }
+
+    .toolbar {
+        gap: 8px;
+    }
+
+    button, .upload {
+        padding: 10px 14px;
+        font-size: 12px;
+    }
+
+    #canvasBox {
+        min-height: 300px;
+        padding: 5px;
+    }
+
+    canvas {
+        max-height: 65vh;
+    }
+}
 </style>
 </head>
+
 <body>
-<div id="ui">
-  <label class="btn">📷 Choose a photo<input id="file" type="file" accept="image/*" hidden></label>
-  <button id="save">Save PNG</button>
+
+<header>
+    <h1>Love Letter Portrait ❤️</h1>
+    <p>A thousand words. Twelve languages. One beautiful feeling.</p>
+</header>
+
+<main class="container">
+
+<div class="toolbar">
+
+    <label class="upload">
+        📷 Choose Your Photo
+        <input type="file" id="photo" accept="image/*">
+    </label>
+
+    <button id="save">💾 Save Portrait</button>
+
+    <button id="reset">↻ Change Photo</button>
+
 </div>
-<div id="hint">Choose a photo (a face, close up, on a plain background works best)</div>
-<canvas id="stage"></canvas>
-<div id="credit">made by @arpita_techai</div>
+
+<div id="canvasBox">
+
+    <div class="welcome" id="welcome">
+
+        <div class="heart">❤️</div>
+
+        <h2>Your story, written in love.</h2>
+
+        <p>
+            Choose your favourite photograph.<br>
+            Watch it transform into a portrait<br>
+            made entirely of the words "I Love You".
+        </p>
+
+    </div>
+
+    <canvas id="portrait"></canvas>
+
+</div>
+
+<div class="settings">
+
+    <label>
+        Detail:
+        <input type="range" id="detail" min="5" max="13" value="8">
+    </label>
+
+    <label>
+        Colour reveal:
+        <input type="range" id="reveal" min="30" max="150" value="75">
+    </label>
+
+</div>
+
+</main>
+
+<footer>
+    Made with <span>♥</span> and a thousand little words.
+</footer>
+
 <script>
-// A portrait written only with "I love you" in 12 languages.
-// Each word takes the brightness of the photo under it (black & white).
-// Move the mouse: the words under it take the photo's colour and float.
-// by @arpita_techai — a simple starter version, change anything you like.
 
-const WORDS = ['I love you', 'मैं तुमसे प्यार करती हूँ', 'আমি তোমাকে ভালোবাসি', 'Je t\'aime', 'Te amo', 'Ti amo',
-               'Ich liebe dich', '사랑해', '愛してる', 'Seni seviyorum', 'Eu te amo', 'Я тебя люблю'];
-const FONT_PX = 9;          // text size: smaller = more detail (and slower)
-const LINE = 11;            // distance between rows
-const HOVER = 70;           // radius of the colour brush, in pixels
+const WORDS = [
+    "I Love You",
+    "मैं तुमसे प्यार करती हूँ",
+    "আমি তোমাকে ভালোবাসি",
+    "Je t'aime",
+    "Te amo",
+    "Ti amo",
+    "Ich liebe dich",
+    "사랑해",
+    "愛してる",
+    "Seni seviyorum",
+    "Eu te amo",
+    "Я тебя люблю",
+    "أحبك",
+    "நான் உன்னை காதலிக்கிறேன்",
+    "હું તને પ્રેમ કરું છું",
+    "Mahal kita",
+    "Kocham cię",
+    "Ik hou van jou"
+];
 
-const cv = document.getElementById('stage'), ctx = cv.getContext('2d');
-const src = document.createElement('canvas'), sx = src.getContext('2d', { willReadFrequently: true });
-let words = [], pixels = null, W = 0, H = 0, mouse = { x: -999, y: -999 };
+const canvas = document.getElementById("portrait");
+const ctx = canvas.getContext("2d");
 
-function layout(img) {
-  // fit the photo to the window height
-  H = Math.min(window.innerHeight, 900); W = Math.round(H * img.width / img.height);
-  cv.width = W; cv.height = H; src.width = W; src.height = H;
-  sx.drawImage(img, 0, 0, W, H); pixels = sx.getImageData(0, 0, W, H).data;
-  ctx.font = `600 ${FONT_PX}px serif`; ctx.textBaseline = 'middle';
-  // fill the canvas with rows of words
-  words = [];
-  for (let y = LINE / 2; y < H; y += LINE) {
-    let x = -Math.random() * 40;
-    while (x < W) {
-      const text = WORDS[Math.floor(Math.random() * WORDS.length)];
-      const w = ctx.measureText(text).width;
-      const cx = Math.min(W - 1, Math.max(0, Math.round(x + w / 2))), cy = Math.round(y);
-      const i = (cy * W + cx) * 4;
-      const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
-      words.push({ text, x, y, w, r, g, b, lum: (0.299 * r + 0.587 * g + 0.114 * b) / 255, seed: Math.random() * 10 });
-      x += w + 4;
-    }
-  }
-  document.getElementById('hint').style.display = 'none';
-}
+const photoInput = document.getElementById("photo");
+const welcome = document.getElementById("welcome");
 
-function draw(t) {
-  ctx.fillStyle = '#050307'; ctx.fillRect(0, 0, W, H);
-  ctx.font = `600 ${FONT_PX}px serif`;
-  for (const wd of words) {
-    const dx = wd.x + wd.w / 2 - mouse.x, dy = wd.y - mouse.y;
-    const near = Math.exp(-(dx * dx + dy * dy) / (HOVER * HOVER));      // 1 under the mouse, 0 far away
-    const grey = Math.round(255 * Math.pow(wd.lum, 1.2));
-    const r = Math.round(grey + (wd.r - grey) * near), g = Math.round(grey + (wd.g - grey) * near), b = Math.round(grey + (wd.b - grey) * near);
-    const lift = near * 6 * Math.sin(t / 400 + wd.seed);                   // the floating
-    ctx.fillStyle = `rgb(${r},${g},${b})`;
-    ctx.fillText(wd.text, wd.x, wd.y - lift);
-  }
-  requestAnimationFrame(draw);
-}
+let words = [];
+let imageData = null;
+let loaded = false;
 
-document.getElementById('file').onchange = (e) => {
-  const f = e.target.files[0]; if (!f) return;
-  const img = new Image(); img.onload = () => layout(img); img.src = URL.createObjectURL(f);
+let mouse = {
+    x: -1000,
+    y: -1000
 };
-cv.addEventListener('mousemove', (e) => { const r = cv.getBoundingClientRect(); mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top; });
-cv.addEventListener('mouseleave', () => { mouse.x = mouse.y = -999; });
-document.getElementById('save').onclick = () => { const a = document.createElement('a'); a.download = 'love-letter-portrait.png'; a.href = cv.toDataURL(); a.click(); };
-requestAnimationFrame(draw);
+
+let fontSize = 8;
+let hoverRadius = 75;
+
+let animationId = null;
+
+const sourceCanvas = document.createElement("canvas");
+const sourceCtx = sourceCanvas.getContext("2d", {
+    willReadFrequently: true
+});
+
+function generatePortrait(img) {
+
+    cancelAnimationFrame(animationId);
+
+    const maxWidth = Math.min(
+        1050,
+        window.innerWidth - 40
+    );
+
+    const maxHeight = Math.min(
+        850,
+        window.innerHeight * 0.72
+    );
+
+    const scale = Math.min(
+        maxWidth / img.width,
+        maxHeight / img.height,
+        1
+    );
+
+    const W = Math.max(1, Math.round(img.width * scale));
+    const H = Math.max(1, Math.round(img.height * scale));
+
+    canvas.width = W;
+    canvas.height = H;
+
+    sourceCanvas.width = W;
+    sourceCanvas.height = H;
+
+    sourceCtx.drawImage(img, 0, 0, W, H);
+
+    imageData = sourceCtx.getImageData(
+        0, 0, W, H
+    ).data;
+
+    fontSize = Number(
+        document.getElementById("detail").value
+    );
+
+    hoverRadius = Number(
+        document.getElementById("reveal").value
+    );
+
+    ctx.textBaseline = "middle";
+    ctx.font = `600 ${fontSize}px Georgia`;
+
+    words = [];
+
+    const lineHeight = fontSize + 3;
+
+    for (let y = lineHeight / 2; y < H; y += lineHeight) {
+
+        let x = -Math.random() * 40;
+
+        while (x < W) {
+
+            const text = WORDS[
+                Math.floor(Math.random() * WORDS.length)
+            ];
+
+            const width = ctx.measureText(text).width;
+
+            const cx = Math.max(
+                0,
+                Math.min(W - 1, Math.round(x + width / 2))
+            );
+
+            const cy = Math.max(
+                0,
+                Math.min(H - 1, Math.round(y))
+            );
+
+            const index = (cy * W + cx) * 4;
+
+            const r = imageData[index];
+            const g = imageData[index + 1];
+            const b = imageData[index + 2];
+
+            const brightness =
+                (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+
+            words.push({
+                text,
+                x,
+                y,
+                width,
+                r,
+                g,
+                b,
+                brightness,
+                seed: Math.random() * 10
+            });
+
+            x += width + 3;
+        }
+    }
+
+    welcome.style.display = "none";
+    canvas.style.display = "block";
+
+    loaded = true;
+
+    draw();
+}
+
+function draw(time = 0) {
+
+    if (!loaded) return;
+
+    ctx.fillStyle = "#08060b";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.font = `600 ${fontSize}px Georgia`;
+
+    for (const word of words) {
+
+        const dx = word.x + word.width / 2 - mouse.x;
+        const dy = word.y - mouse.y;
+
+        const distance = Math.sqrt(dx * dx + dy * dy);
+
+        const near = Math.exp(
+            -(distance * distance) /
+            (hoverRadius * hoverRadius)
+        );
+
+        const grey = Math.round(
+            255 * Math.pow(word.brightness, 1.25)
+        );
+
+        const r = Math.round(
+            grey + (word.r - grey) * near
+        );
+
+        const g = Math.round(
+            grey + (word.g - grey) * near
+        );
+
+        const b = Math.round(
+            grey + (word.b - grey) * near
+        );
+
+        const lift = near * 5 *
+            Math.sin(time / 400 + word.seed);
+
+        ctx.fillStyle = `rgb(${r},${g},${b})`;
+
+        ctx.fillText(
+            word.text,
+            word.x,
+            word.y - lift
+        );
+    }
+
+    animationId = requestAnimationFrame(draw);
+}
+
+photoInput.addEventListener("change", function(e) {
+
+    const file = e.target.files[0];
+
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+        alert("Please select a valid image.");
+        return;
+    }
+
+    if (file.size > 20 * 1024 * 1024) {
+        alert("Please choose an image smaller than 20 MB.");
+        return;
+    }
+
+    const url = URL.createObjectURL(file);
+
+    const img = new Image();
+
+    img.onload = function() {
+
+        generatePortrait(img);
+
+        URL.revokeObjectURL(url);
+    };
+
+    img.onerror = function() {
+
+        URL.revokeObjectURL(url);
+
+        alert("Unable to load this image.");
+    };
+
+    img.src = url;
+
+});
+
+function updatePointer(e) {
+
+    const rect = canvas.getBoundingClientRect();
+
+    mouse.x = (e.clientX - rect.left) *
+        (canvas.width / rect.width);
+
+    mouse.y = (e.clientY - rect.top) *
+        (canvas.height / rect.height);
+}
+
+canvas.addEventListener("pointermove", updatePointer);
+
+canvas.addEventListener("pointerleave", () => {
+
+    mouse.x = -1000;
+    mouse.y = -1000;
+
+});
+
+document.getElementById("detail").addEventListener(
+    "change",
+    () => {
+        if (loaded) {
+            const img = new Image();
+            img.src = sourceCanvas.toDataURL();
+            img.onload = () => generatePortrait(img);
+        }
+    }
+);
+
+document.getElementById("reveal").addEventListener(
+    "input",
+    (e) => {
+        hoverRadius = Number(e.target.value);
+    }
+);
+
+document.getElementById("reset").onclick = function() {
+
+    cancelAnimationFrame(animationId);
+
+    loaded = false;
+    words = [];
+
+    canvas.style.display = "none";
+    welcome.style.display = "block";
+
+    photoInput.value = "";
+
+    mouse.x = -1000;
+    mouse.y = -1000;
+};
+
+document.getElementById("save").onclick = function() {
+
+    if (!loaded) {
+        alert("Please choose a photo first.");
+        return;
+    }
+
+    const a = document.createElement("a");
+
+    a.download = "love-letter-portrait.png";
+
+    a.href = canvas.toDataURL("image/png");
+
+    a.click();
+
+};
+
 </script>
+
 </body>
 </html>
